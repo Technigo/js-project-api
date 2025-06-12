@@ -1,22 +1,29 @@
 import express from 'express';
 import Thought from '../models/Thought.js';
-
+import jwt from 'jsonwebtoken';
 const router = express.Router();
 
-// GET /thoughts - list with optional limit
+const requireAuth = (req, res, next) => {
+  const token = req.headers.authorization?.split(' ')[1];
+  if (!token) return res.status(401).json({ error: 'Missing token' });
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch {
+    res.status(401).json({ error: 'Invalid token' });
+  }
+};
+
 router.get('/', async (req, res) => {
   const limit = parseInt(req.query.limit) || 20;
   try {
-    const thoughts = await Thought.find()
-      .sort({ createdAt: -1 })
-      .limit(limit);
+    const thoughts = await Thought.find().sort({ createdAt: -1 }).limit(limit);
     res.json(thoughts);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// GET /thoughts/:id - single thought
 router.get('/:id', async (req, res) => {
   try {
     const thought = await Thought.findById(req.params.id);
@@ -27,8 +34,7 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// POST /thoughts - create new thought
-router.post('/', async (req, res) => {
+router.post('/', requireAuth, async (req, res) => {
   try {
     const newThought = await Thought.create(req.body);
     res.status(201).json(newThought);
@@ -37,8 +43,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-// PUT /thoughts/:id - update thought
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireAuth, async (req, res) => {
   try {
     const updated = await Thought.findByIdAndUpdate(
       req.params.id,
@@ -52,8 +57,7 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// DELETE /thoughts/:id - delete thought
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAuth, async (req, res) => {
   try {
     const deleted = await Thought.findByIdAndDelete(req.params.id);
     if (!deleted) return res.status(404).json({ error: 'Not found' });
