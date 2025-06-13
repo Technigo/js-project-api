@@ -1,0 +1,146 @@
+[
+  {
+    "message": "Berlin baby",
+    "category": "Travel",
+    "user": {
+      "name": "Emma Johnson",
+      "email": "emma.johnson@example.com",
+      "password": "SecurePass123"
+    }
+  },
+  {
+    "message": "My family!",
+    "category": "Family",
+    "user": {
+      "name": "Marcus Rodriguez",
+      "email": "marcus.rodriguez@example.com",
+      "password": "SecurePass123"
+    }
+  },
+  {
+    "message": "The smell of coffee in the morning....",
+    "category": "Food",
+    "user": {
+      "name": "Sophie Chen",
+      "email": "sophie.chen@example.com",
+      "password": "SecurePass123"
+    }
+  },
+  {
+    "message": "Newly washed bedlinen, kids that sleeps through the night.. FINGERS CROSSED 🤞🏼",
+    "category": "Family",
+    "user": {
+      "name": "Marcus Rodriguez",
+      "email": "marcus.rodriguez@example.com",
+      "password": "SecurePass123"
+    }
+  },
+  {
+    "message": "I am happy that I feel healthy and have energy again",
+    "category": "Health",
+    "user": {
+      "name": "Alex Thompson",
+      "email": "alex.thompson@example.com",
+      "password": "SecurePass123"
+    }
+  },
+  {
+    "message": "cold beer",
+    "category": "Food",
+    "user": {
+      "name": "James Wilson",
+      "email": "james.wilson@example.com",
+      "password": "SecurePass123"
+    }
+  },
+  {
+    "message": "My friend is visiting this weekend! <3",
+    "category": "Friends",
+    "user": {
+      "name": "Emma Johnson",
+      "email": "emma.johnson@example.com",
+      "password": "SecurePass123"
+    }
+  },
+  {
+    "message": "A good joke: Why did the scarecrow win an award? Because he was outstanding in his field!",
+    "category": "Humor",
+    "user": {
+      "name": "James Wilson",
+      "email": "james.wilson@example.com",
+      "password": "SecurePass123"
+    }
+  },
+  {
+    "message": "Tacos and tequila🌮🍹",
+    "category": "Food",
+    "user": {
+      "name": "Sophie Chen",
+      "email": "sophie.chen@example.com",
+      "password": "SecurePass123"
+    }
+  },
+  {
+    "message": "Netflix and late night ice-cream🍦",
+    "category": "Entertainment",
+    "user": {
+      "name": "Alex Thompson",
+      "email": "alex.thompson@example.com",
+      "password": "SecurePass123"
+    }
+  },
+  {
+    "message": "Summer is coming...",
+    "category": "Weather",
+    "user": {
+      "name": "Emma Johnson",
+      "email": "emma.johnson@example.com",
+      "password": "SecurePass123"
+    }
+  },
+  {
+    "message": "Exercise? I thought you said extra fries! 🍟😂",
+    "category": "Humor",
+    "user": {
+      "name": "Marcus Rodriguez",
+      "email": "marcus.rodriguez@example.com",
+      "password": "SecurePass123"
+    }
+  },
+  {
+    "message": "I'm on a seafood diet. I see food, and I eat it.",
+    "category": "Food",
+    "user": {
+      "name": "James Wilson",
+      "email": "james.wilson@example.com",
+      "password": "SecurePass123"
+    }
+  },
+  {
+    "message": "Cute monkeys🐒",
+    "category": "Animals",
+    "user": {
+      "name": "Sophie Chen",
+      "email": "sophie.chen@example.com",
+      "password": "SecurePass123"
+    }
+  },
+  {
+    "message": "The weather is nice!",
+    "category": "Weather",
+    "user": {
+      "name": "Alex Thompson",
+      "email": "alex.thompson@example.com",
+      "password": "SecurePass123"
+    }
+  },
+  {
+    "message": "good vibes and good things",
+    "category": "General",
+    "user": {
+      "name": "Emma Johnson",
+      "email": "emma.johnson@example.com",
+      "password": "SecurePass123"
+    }
+  }
+]
