@@ -1,22 +1,38 @@
-import cors from "cors"
-import express from "express"
+import cors from "cors";
+import express from "express";
+import mongoose from "mongoose";
+import dotenv from "dotenv";
+import thoughtsRoutes from "./routes/thoughts.js";
+import usersRoutes from "./routes/users.js";
 
-// Defines the port the app will run on. Defaults to 8080, but can be overridden
-// when starting the server. Example command to overwrite PORT env variable value:
-// PORT=9000 npm start
-const port = process.env.PORT || 8080
-const app = express()
+dotenv.config();
 
-// Add middlewares to enable cors and json body parsing
-app.use(cors())
-app.use(express.json())
+const mongoUrl = process.env.MONGO_URL;
+mongoose.connect(mongoUrl);
+mongoose.Promise = Promise;
 
-// Start defining your routes here
+const port = process.env.PORT || 8088;
+const app = express();
+const listEndpoints = require("express-list-endpoints");
+app.use(
+  cors({
+    origin: "*", // Allow all origins for development
+  })
+);
+app.use(express.json());
+
+// Use routesrs
+app.use("/thoughts", thoughtsRoutes);
+app.use("/", usersRoutes);
+
 app.get("/", (req, res) => {
-  res.send("Hello Technigo!")
-})
+  const endpoints = listEndpoints(app);
+  res.json({
+    message: " Welcome to my Endpoint to Happy Thoughts API",
+    endpoints,
+  });
+});
 
-// Start the server
 app.listen(port, () => {
-  console.log(`Server running on http://localhost:${port}`)
-})
+  console.log(`Server running on http://localhost:${port}`);
+});
