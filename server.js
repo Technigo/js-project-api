@@ -1,22 +1,65 @@
-import cors from "cors"
-import express from "express"
+import cors from 'cors';
+import express from 'express';
+import expressListEndpoints from 'express-list-endpoints';
+import dotenv from 'dotenv';
+import mongoose from 'mongoose';
 
-// Defines the port the app will run on. Defaults to 8080, but can be overridden
-// when starting the server. Example command to overwrite PORT env variable value:
-// PORT=9000 npm start
-const port = process.env.PORT || 8080
-const app = express()
+import happyRouter from './routes/happyThoughtsRouter.js';
+import userRoutes from './routes/userRoutes.js';
 
-// Add middlewares to enable cors and json body parsing
-app.use(cors())
-app.use(express.json())
+// Ladda in .env-filen
+dotenv.config();
 
-// Start defining your routes here
-app.get("/", (req, res) => {
-  res.send("Hello Technigo!")
-})
+//moongoose
+const mongoUrl =
+  process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/happyThoughts';
+mongoose
+  .connect(mongoUrl)
+  .then(() => {
+    console.log('Connected to MongoDB Atlas');
+  })
+  .catch((error) => {
+    console.error('MongoDB connection error:', error);
+  });
 
-// Start the server
+mongoose.connection.on('error', (error) => {
+  console.error('MongoDB connection error:', error);
+});
+
+const port = process.env.PORT || 8080;
+
+// Skapa en Express-app
+const app = express();
+
+// Middleware
+app.use(cors()); // Aktivera CORS
+app.use(express.json()); // Aktivera JSON-parsing
+
+// Rot-endpoint: lista alla endpoints requriement
+function ListEndpointsHandler(req, res) {
+  const endpoints = expressListEndpoints(app);
+  res.json(endpoints);
+}
+app.get('/', ListEndpointsHandler);
+
+//HappyRouter montering
+app.use('/api/thoughts', happyRouter);
+app.use('/', userRoutes);
+
+// Hantera 404
+app.use((req, res) => {
+  res.status(404).json({ error: 'Not Found' });
+});
+
+//Felhantering
+app.use((err, req, res, next) => {
+  console.error('💥 Server Error:', err);
+  res.status(err.status || 500).json({
+    error: err.message || 'Internal Server Error',
+  });
+});
+
+// Starta servern
 app.listen(port, () => {
-  console.log(`Server running on http://localhost:${port}`)
-})
+  console.log(`Server running on http://localhost:${port}`);
+});
