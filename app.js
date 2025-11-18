@@ -37,8 +37,6 @@ const mongoUrl = process.env.MONGO_URL || "mongodb://localhost/happyThoughts";
 mongoose.connect(mongoUrl);
 mongoose.Promise = Promise;
 
-console.log(mongoose.model("users").schema);
-
 // === Routes ===
 app.get("/", (req, res) => {
   res.send("Welcome to the Happy Thoughts API!");

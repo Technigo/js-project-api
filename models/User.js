@@ -1,5 +1,5 @@
-import mongoose from "mongoose";
 import crypto from "crypto";
+import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema({
   username: {
@@ -17,6 +17,12 @@ const userSchema = new mongoose.Schema({
   accessToken: {
     type: String,
     default: () => crypto.randomBytes(128).toString("hex"),
+  },
+  email: {
+    type: String,
+    unique: true,
+    required: true,
+    default: () => crypto.randomBytes(10).toString("hex"),
   },
 });
 
