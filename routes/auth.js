@@ -17,6 +17,7 @@ router.post("/", async (req, res) => {
       username,
       password: hashedPassword,
       accessToken: crypto.randomBytes(128).toString("hex"),
+      email: new Date().getTime(),
     });
 
     await user.save();
