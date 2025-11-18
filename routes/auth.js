@@ -44,6 +44,7 @@ router.post("/sessions", async (req, res) => {
     const user = await User.findOne({ username });
     if (user && bcrypt.compareSync(password, user.password)) {
       res.json({
+        username: user.username,
         userId: user._id,
         accessToken: user.accessToken,
       });
