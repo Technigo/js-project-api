@@ -1,22 +1,14 @@
-import cors from "cors"
-import express from "express"
+import listEndpoints from "express-list-endpoints";
 
-// Defines the port the app will run on. Defaults to 8080, but can be overridden
-// when starting the server. Example command to overwrite PORT env variable value:
-// PORT=9000 npm start
-const port = process.env.PORT || 8080
-const app = express()
+import app from "./app.js";
 
-// Add middlewares to enable cors and json body parsing
-app.use(cors())
-app.use(express.json())
+const PORT = process.env.PORT || 8081;
 
-// Start defining your routes here
-app.get("/", (req, res) => {
-  res.send("Hello Technigo!")
-})
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on http://localhost:${PORT}`);
+  console.log(`📝 Thoughts API: http://localhost:${PORT}/thoughts`);
+  console.log(`👤 Users API: http://localhost:${PORT}/users`);
 
-// Start the server
-app.listen(port, () => {
-  console.log(`Server running on http://localhost:${port}`)
-})
+  console.log("\n📋 All API Endpoints:");
+  console.log(listEndpoints(app));
+});
