@@ -169,14 +169,48 @@ app.post("/login", async (req, res) => {
 // THOUGHT ENDPOINTS
 // =============================================
 
-// GET /thoughts - Return all thoughts (public)
+// GET /thoughts - Return thoughts with filtering, sorting & pagination
 app.get("/thoughts", async (req, res) => {
   try {
-    const thoughts = await Thought.find()
-      .sort({ createdAt: -1 })
-      .limit(20)
+    const { sort, order, minHearts, page, limit: limitParam } = req.query
+    
+    // Build filter
+    const filter = {}
+    if (minHearts) {
+      filter.hearts = { $gte: Number(minHearts) }
+    }
+
+    // Build sort option (default: newest first)
+    let sortOption = { createdAt: -1 }
+    if (sort === "hearts") {
+      sortOption = { hearts: order === "asc" ? 1 : -1 }
+    } else if (sort === "date") {
+      sortOption = { createdAt: order === "asc" ? 1 : -1 }
+    }
+
+    // Pagination
+    const pageNum = Math.max(1, Number(page) || 1)
+    const perPage = Math.min(100, Math.max(1, Number(limitParam) || 20))
+    const skip = (pageNum - 1) * perPage
+
+    // Count total for pagination info
+    const total = await Thought.countDocuments(filter)
+
+    const thoughts = await Thought.find(filter)
+      .sort(sortOption)
+      .skip(skip)
+      .limit(perPage)
       .populate("author", "username")
-    res.json(thoughts)
+
+    res.json({
+      thoughts,
+      pagination: {
+        page: pageNum,
+        limit: perPage,
+        total,
+        totalPages: Math.ceil(total / perPage)
+      }
+    })
   } catch (error) {
     res.status(500).json({ 
       error: "Failed to fetch thoughts",
