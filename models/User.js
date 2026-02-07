@@ -31,17 +31,12 @@ const UserSchema = new mongoose.Schema({
 })
 
 // Hash password before saving
-UserSchema.pre("save", async function (next) {
+UserSchema.pre("save", async function () {
   // Only hash if password is new or modified
-  if (!this.isModified("password")) return next()
+  if (!this.isModified("password")) return
 
-  try {
-    const salt = await bcrypt.genSalt(10)
-    this.password = await bcrypt.hash(this.password, salt)
-    next()
-  } catch (error) {
-    next(error)
-  }
+  const salt = await bcrypt.genSalt(10)
+  this.password = await bcrypt.hash(this.password, salt)
 })
 
 // Method to compare passwords
