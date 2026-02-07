@@ -3,15 +3,14 @@ import express from "express"
 import listEndpoints from "express-list-endpoints"
 import mongoose from "mongoose"
 import dotenv from "dotenv"
+import jwt from "jsonwebtoken"
 
 // Load environment variables
 dotenv.config()
 
-// Import hardcoded data (no longer needed - using MongoDB now)
-// import thoughtsData from "./data/thoughts.json"
-
-// Import Thought model
+// Import models
 import Thought from "./models/Thought.js"
+import User from "./models/User.js"
 
 // Define the port - defaults to 8080 or uses environment variable
 const port = process.env.PORT || 8080
@@ -26,7 +25,53 @@ mongoose.connect(process.env.MONGODB_URI)
 app.use(cors())
 app.use(express.json())
 
-// Root endpoint - API documentation (auto-generated)
+// =============================================
+// AUTH MIDDLEWARE
+// =============================================
+
+// Middleware to verify JWT token (required auth)
+const authenticate = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ error: "Access denied. No token provided." })
+    }
+
+    const token = authHeader.replace("Bearer ", "")
+    const decoded = jwt.verify(token, process.env.JWT_SECRET)
+    
+    const user = await User.findById(decoded.userId)
+    if (!user) {
+      return res.status(401).json({ error: "Invalid token. User not found." })
+    }
+
+    req.user = user
+    next()
+  } catch (error) {
+    res.status(401).json({ error: "Invalid or expired token." })
+  }
+}
+
+// Optional auth: attaches user if token present, but doesn't require it
+const optionalAuth = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const token = authHeader.replace("Bearer ", "")
+      const decoded = jwt.verify(token, process.env.JWT_SECRET)
+      const user = await User.findById(decoded.userId)
+      if (user) req.user = user
+    }
+  } catch (error) {
+    // Token invalid - just continue without user
+  }
+  next()
+}
+
+// =============================================
+// ROOT ENDPOINT
+// =============================================
+
 app.get("/", (req, res) => {
   res.json({ 
     message: "🌟 Welcome to Happy Thoughts API!",
@@ -34,25 +79,103 @@ app.get("/", (req, res) => {
   })
 })
 
-/* OLD manual documentation 
-app.get("/", (req, res) => {
-  res.json({ 
-    message: "🌟 Welcome to Happy Thoughts API!",
-    endpoints: {
-      "/": "API documentation (you are here)",
-      "/thoughts": "GET all thoughts",
-      "/thoughts/:id": "GET a single thought by ID"
-    }
-  })
-})
-*/
+// =============================================
+// AUTH ENDPOINTS
+// =============================================
 
-// GET /thoughts - Return all thoughts from database
+// POST /signup - Register a new user
+app.post("/signup", async (req, res) => {
+  try {
+    const { username, email, password } = req.body
+
+    // Check if user already exists
+    const existingUser = await User.findOne({ 
+      $or: [{ email }, { username }] 
+    })
+    if (existingUser) {
+      const field = existingUser.email === email ? "email" : "username"
+      return res.status(400).json({ 
+        error: `An account with this ${field} already exists.`,
+        field
+      })
+    }
+
+    // Create and save new user
+    const user = new User({ username, email, password })
+    const savedUser = await user.save()
+
+    // Generate token
+    const token = jwt.sign(
+      { userId: savedUser._id },
+      process.env.JWT_SECRET,
+      { expiresIn: "7d" }
+    )
+
+    res.status(201).json({
+      user: savedUser,
+      token
+    })
+  } catch (error) {
+    if (error.name === "ValidationError") {
+      const errors = {}
+      Object.keys(error.errors).forEach(key => {
+        errors[key] = error.errors[key].message
+      })
+      res.status(400).json({ error: "Validation failed", errors })
+    } else {
+      res.status(500).json({ error: "Failed to create account", message: error.message })
+    }
+  }
+})
+
+// POST /login - Login and get token
+app.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body
+
+    if (!email || !password) {
+      return res.status(400).json({ error: "Email and password are required." })
+    }
+
+    // Find user by email
+    const user = await User.findOne({ email: email.toLowerCase() })
+    if (!user) {
+      return res.status(401).json({ error: "Invalid email or password." })
+    }
+
+    // Compare password
+    const isMatch = await user.comparePassword(password)
+    if (!isMatch) {
+      return res.status(401).json({ error: "Invalid email or password." })
+    }
+
+    // Generate token
+    const token = jwt.sign(
+      { userId: user._id },
+      process.env.JWT_SECRET,
+      { expiresIn: "7d" }
+    )
+
+    res.json({
+      user,
+      token
+    })
+  } catch (error) {
+    res.status(500).json({ error: "Login failed", message: error.message })
+  }
+})
+
+// =============================================
+// THOUGHT ENDPOINTS
+// =============================================
+
+// GET /thoughts - Return all thoughts (public)
 app.get("/thoughts", async (req, res) => {
   try {
     const thoughts = await Thought.find()
-      .sort({ createdAt: -1 }) // Sort by newest first
-      .limit(20) // Limit to 20 thoughts
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .populate("author", "username")
     res.json(thoughts)
   } catch (error) {
     res.status(500).json({ 
@@ -62,11 +185,11 @@ app.get("/thoughts", async (req, res) => {
   }
 })
 
-// GET /thoughts/:id - Return a single thought by ID from database
+// GET /thoughts/:id - Return a single thought (public)
 app.get("/thoughts/:id", async (req, res) => {
   try {
     const { id } = req.params
-    const thought = await Thought.findById(id)
+    const thought = await Thought.findById(id).populate("author", "username")
     
     if (thought) {
       res.json(thought)
@@ -81,21 +204,25 @@ app.get("/thoughts/:id", async (req, res) => {
   }
 })
 
-// POST /thoughts - Create a new thought
-app.post("/thoughts", async (req, res) => {
+// POST /thoughts - Create a new thought (authenticated)
+app.post("/thoughts", optionalAuth, async (req, res) => {
   try {
     const { message } = req.body
     
-    // Create new thought
-    const thought = new Thought({ message })
-    
-    // Save to database
+    const thoughtData = { message }
+    // If user is logged in, link the thought to them
+    if (req.user) {
+      thoughtData.author = req.user._id
+    }
+
+    const thought = new Thought(thoughtData)
     const savedThought = await thought.save()
+
+    // Populate author before returning
+    const populated = await savedThought.populate("author", "username")
     
-    // Return created thought with 201 status
-    res.status(201).json(savedThought)
+    res.status(201).json(populated)
   } catch (error) {
-    // Handle validation errors
     if (error.name === "ValidationError") {
       const errors = Object.values(error.errors).map(err => err.message)
       res.status(400).json({ 
@@ -111,17 +238,16 @@ app.post("/thoughts", async (req, res) => {
   }
 })
 
-// POST /thoughts/:id/like - Increment hearts count
+// POST /thoughts/:id/like - Increment hearts count (public)
 app.post("/thoughts/:id/like", async (req, res) => {
   try {
     const { id } = req.params
     
-    // Find thought and increment hearts by 1
     const thought = await Thought.findByIdAndUpdate(
       id,
-      { $inc: { hearts: 1 } }, // Increment hearts by 1
-      { new: true } // Return updated document
-    )
+      { $inc: { hearts: 1 } },
+      { new: true }
+    ).populate("author", "username")
     
     if (thought) {
       res.json(thought)
@@ -136,59 +262,59 @@ app.post("/thoughts/:id/like", async (req, res) => {
   }
 })
 
-// PUT /thoughts/:id - Update a thought's message
-app.put("/thoughts/:id", async (req, res) => {
+// PUT /thoughts/:id - Update a thought (authenticated, owner only)
+app.put("/thoughts/:id", authenticate, async (req, res) => {
   try {
     const { id } = req.params
     const { message } = req.body
+
+    // Check ownership
+    const existing = await Thought.findById(id)
+    if (!existing) {
+      return res.status(404).json({ error: "Thought not found" })
+    }
+    if (existing.author && existing.author.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ error: "You can only edit your own thoughts." })
+    }
     
-    // Find and update thought with validation
     const thought = await Thought.findByIdAndUpdate(
       id,
       { message },
-      { 
-        new: true, // Return updated document
-        runValidators: true // Run schema validation
-      }
-    )
+      { new: true, runValidators: true }
+    ).populate("author", "username")
     
-    if (thought) {
-      res.json(thought)
-    } else {
-      res.status(404).json({ error: "Thought not found" })
-    }
+    res.json(thought)
   } catch (error) {
     if (error.name === "ValidationError") {
       const errors = Object.values(error.errors).map(err => err.message)
-      res.status(400).json({ 
-        error: "Validation failed",
-        messages: errors
-      })
+      res.status(400).json({ error: "Validation failed", messages: errors })
     } else {
-      res.status(400).json({ 
-        error: "Failed to update thought",
-        message: error.message 
-      })
+      res.status(400).json({ error: "Failed to update thought", message: error.message })
     }
   }
 })
 
-// DELETE /thoughts/:id - Delete a thought
-app.delete("/thoughts/:id", async (req, res) => {
+// DELETE /thoughts/:id - Delete a thought (authenticated, owner only)
+app.delete("/thoughts/:id", authenticate, async (req, res) => {
   try {
     const { id } = req.params
     
-    const thought = await Thought.findByIdAndDelete(id)
-    
-    if (thought) {
-      res.json({ 
-        success: true,
-        message: "Thought deleted successfully",
-        deletedThought: thought
-      })
-    } else {
-      res.status(404).json({ error: "Thought not found" })
+    // Check ownership
+    const existing = await Thought.findById(id)
+    if (!existing) {
+      return res.status(404).json({ error: "Thought not found" })
     }
+    if (existing.author && existing.author.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ error: "You can only delete your own thoughts." })
+    }
+
+    await Thought.findByIdAndDelete(id)
+    
+    res.json({ 
+      success: true,
+      message: "Thought deleted successfully",
+      deletedThought: existing
+    })
   } catch (error) {
     res.status(400).json({ 
       error: "Failed to delete thought",

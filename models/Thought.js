@@ -14,6 +14,11 @@ const ThoughtSchema = new mongoose.Schema({
     default: 0,
     min: 0
   },
+  author: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    default: null // null = anonymous thought
+  },
   createdAt: {
     type: Date,
     default: Date.now
